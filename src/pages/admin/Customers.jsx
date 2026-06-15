@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiOutlineUsers,
@@ -129,65 +129,63 @@ export default function Customers() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
 
-  import('react').then((React) => {
-    React.useEffect(() => {
-      getOrders().then((orders) => {
-        if (!orders) {
-          setIsLoading(false);
-          return;
+  useEffect(() => {
+    getOrders().then((orders) => {
+      if (!orders) {
+        setIsLoading(false);
+        return;
+      }
+
+      const cmap = {};
+      orders.forEach(o => {
+        if (!o.customer) return;
+        const key = o.customer.email || o.customer.phone;
+        if (!key) return;
+
+        if (!cmap[key]) {
+          cmap[key] = {
+            id: key,
+            name: o.customer.fullName || 'Unknown',
+            email: o.customer.email || '',
+            phone: o.customer.phone || '',
+            city: o.customer.city || '',
+            country: o.customer.country || '',
+            totalOrders: 0,
+            totalSpent: 0,
+            lastOrder: o.createdAt,
+            joinDate: o.createdAt,
+            status: 'active',
+            avatarInitial: (o.customer.fullName || 'U')[0].toUpperCase(),
+            avatarColor: ['#C9A96E', '#8b5cf6', '#06b6d4', '#22c55e', '#f59e0b', '#ef4444'][Math.floor(Math.random() * 6)],
+          };
         }
 
-        const cmap = {};
-        orders.forEach(o => {
-          if (!o.customer) return;
-          const key = o.customer.email || o.customer.phone;
-          if (!key) return;
+        cmap[key].totalOrders += 1;
+        if (o.status !== 'cancelled') {
+          cmap[key].totalSpent += o.total;
+        }
 
-          if (!cmap[key]) {
-            cmap[key] = {
-              id: key,
-              name: o.customer.fullName || 'Unknown',
-              email: o.customer.email || '',
-              phone: o.customer.phone || '',
-              city: o.customer.city || '',
-              country: o.customer.country || '',
-              totalOrders: 0,
-              totalSpent: 0,
-              lastOrder: o.createdAt,
-              joinDate: o.createdAt,
-              status: 'active',
-              avatarInitial: (o.customer.fullName || 'U')[0].toUpperCase(),
-              avatarColor: ['#C9A96E', '#8b5cf6', '#06b6d4', '#22c55e', '#f59e0b', '#ef4444'][Math.floor(Math.random() * 6)],
-            };
-          }
-
-          cmap[key].totalOrders += 1;
-          if (o.status !== 'cancelled') {
-            cmap[key].totalSpent += o.total;
-          }
-
-          if (new Date(o.createdAt) > new Date(cmap[key].lastOrder)) {
-            cmap[key].lastOrder = o.createdAt;
-          }
-          if (new Date(o.createdAt) < new Date(cmap[key].joinDate)) {
-            cmap[key].joinDate = o.createdAt;
-          }
-        });
-
-        // Determine status
-        const list = Object.values(cmap).map(c => {
-          let st = 'active';
-          if (c.totalSpent > 1000) st = 'vip';
-          else if (c.totalOrders === 1 && new Date().getTime() - new Date(c.joinDate).getTime() < 30 * 86400000) st = 'new';
-          else if (new Date().getTime() - new Date(c.lastOrder).getTime() > 180 * 86400000) st = 'inactive';
-          return { ...c, status: st };
-        });
-
-        setCustomers(list);
-        setIsLoading(false);
+        if (new Date(o.createdAt) > new Date(cmap[key].lastOrder)) {
+          cmap[key].lastOrder = o.createdAt;
+        }
+        if (new Date(o.createdAt) < new Date(cmap[key].joinDate)) {
+          cmap[key].joinDate = o.createdAt;
+        }
       });
-    }, []);
-  });
+
+      // Determine status
+      const list = Object.values(cmap).map(c => {
+        let st = 'active';
+        if (c.totalSpent > 1000) st = 'vip';
+        else if (c.totalOrders === 1 && new Date().getTime() - new Date(c.joinDate).getTime() < 30 * 86400000) st = 'new';
+        else if (new Date().getTime() - new Date(c.lastOrder).getTime() > 180 * 86400000) st = 'inactive';
+        return { ...c, status: st };
+      });
+
+      setCustomers(list);
+      setIsLoading(false);
+    });
+  }, []);
 
   /* ── Stats ── */
   const totalCustomers = customers.length;

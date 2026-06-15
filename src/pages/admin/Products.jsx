@@ -11,8 +11,7 @@ import {
   HiOutlinePhoto,
   HiOutlineArrowUpTray,
 } from 'react-icons/hi2';
-import { getProducts, createProduct, updateProduct, deleteProduct, uploadProductImage } from '../../services/productService';
-import { demoCategories } from '../../lib/demoData';
+import { getProducts, createProduct, updateProduct, deleteProduct, uploadProductImage, getCategories } from '../../services/productService';
 import toast from 'react-hot-toast';
 
 const ITEMS_PER_PAGE = 6;
@@ -45,6 +44,7 @@ const emptyProduct = {
 
 export default function Products() {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
@@ -69,18 +69,19 @@ export default function Products() {
         metaDescription: p.metaDescription || p.description?.slice(0, 160) || '',
       }));
       setProducts(formatted);
+      
+      const catsData = await getCategories();
+      setCategories(catsData || []);
     } catch (err) {
-      toast.error('Failed to load products');
+      toast.error('Failed to load data');
     } finally {
       setIsLoading(false);
     }
   };
 
-  import('react').then((React) => {
-    React.useEffect(() => {
-      fetchProducts();
-    }, []);
-  });
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
   // Filter & Search
   const filtered = useMemo(() => {
@@ -201,7 +202,7 @@ export default function Products() {
   };
 
   const handleCategoryChange = (catName) => {
-    const cat = demoCategories.find((c) => c.name === catName);
+    const cat = categories.find((c) => c.name === catName);
     setFormData((prev) => ({
       ...prev,
       category: catName,
@@ -261,8 +262,8 @@ export default function Products() {
             className="bg-[#f5f5f5] border border-transparent rounded-md px-3 py-2.5 text-sm text-[#666] outline-none focus:border-[#C9A96E] focus:bg-white transition-all cursor-pointer"
           >
             <option value="">All Categories</option>
-            {demoCategories.map((c) => (
-              <option key={c.id} value={c.name}>
+            {categories.map((c) => (
+              <option key={c.id || c.name} value={c.name}>
                 {c.name}
               </option>
             ))}
@@ -555,9 +556,9 @@ export default function Products() {
                       onChange={(e) => handleCategoryChange(e.target.value)}
                       className="w-full bg-[#f5f5f5] border border-transparent rounded-md px-4 py-2.5 text-sm outline-none focus:border-[#C9A96E] focus:bg-white transition-all cursor-pointer"
                     >
-                      <option value="">Select category</option>
-                      {demoCategories.map((c) => (
-                        <option key={c.id} value={c.name}>
+                      <option value="" disabled>Select category</option>
+                      {categories.map((c) => (
+                        <option key={c.id || c.name} value={c.name}>
                           {c.name}
                         </option>
                       ))}

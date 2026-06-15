@@ -26,6 +26,7 @@ import {
   HiOutlineInformationCircle,
 } from 'react-icons/hi2';
 import useAuthStore from '../../store/authStore';
+import { getOrders } from '../../services/orderService';
 import toast from 'react-hot-toast';
 
 const navItems = [
@@ -42,53 +43,7 @@ const navItems = [
   { to: '/admin/settings', label: 'Site Settings', icon: HiOutlineCog6Tooth },
 ];
 
-// Demo notifications
-const initialNotifications = [
-  {
-    id: 1,
-    type: 'order',
-    title: 'New Order Received',
-    message: 'ORV-A3K9F2 — Alexander M. placed a new order of PKR 225.',
-    time: '2 min ago',
-    read: false,
-    icon: HiOutlineShoppingBag,
-    iconBg: '#3b82f615',
-    iconColor: '#3b82f6',
-  },
-  {
-    id: 2,
-    type: 'alert',
-    title: 'Low Stock Alert',
-    message: 'Urban Shadow Jacket (XL) has only 3 units left in stock.',
-    time: '15 min ago',
-    read: false,
-    icon: HiOutlineExclamationCircle,
-    iconBg: '#f59e0b15',
-    iconColor: '#f59e0b',
-  },
-  {
-    id: 3,
-    type: 'order',
-    title: 'Order Delivered',
-    message: 'ORV-E2Q7R4 — Luca D. order has been marked as delivered.',
-    time: '1 hr ago',
-    read: false,
-    icon: HiOutlineCheckCircle,
-    iconBg: '#22c55e15',
-    iconColor: '#22c55e',
-  },
-  {
-    id: 4,
-    type: 'info',
-    title: 'New Customer Registered',
-    message: 'Emma Williams just created an account on ORVEN WEARS.',
-    time: '3 hrs ago',
-    read: false,
-    icon: HiOutlineInformationCircle,
-    iconBg: '#C9A96E15',
-    iconColor: '#C9A96E',
-  },
-];
+// We'll fetch real notifications on mount
 
 function getPageTitle(pathname) {
   const item = navItems.find((n) =>
@@ -109,7 +64,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userDropdown, setUserDropdown] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
   const notifRef = useRef(null);
   const userRef = useRef(null);
   const navigate = useNavigate();
@@ -131,6 +86,32 @@ export default function AdminLayout() {
     setUserDropdown(false);
     setNotifOpen(false);
   }, [location.pathname]);
+
+  // Fetch real notifications
+  useEffect(() => {
+    const fetchNotifs = async () => {
+      try {
+        const orders = await getOrders();
+        if (orders && orders.length > 0) {
+          const recent = orders.slice(0, 5).map((o, idx) => ({
+            id: o.id,
+            type: 'order',
+            title: `New Order: ${o.id}`,
+            message: `${o.customer?.fullName || 'Someone'} placed an order of PKR ${o.total.toLocaleString()}.`,
+            time: new Date(o.createdAt).toLocaleDateString(),
+            read: false,
+            icon: HiOutlineShoppingBag,
+            iconBg: '#3b82f615',
+            iconColor: '#3b82f6',
+          }));
+          setNotifications(recent);
+        }
+      } catch (err) {
+        // ignore
+      }
+    };
+    fetchNotifs();
+  }, []);
 
   // Close dropdowns when clicking outside
   useEffect(() => {

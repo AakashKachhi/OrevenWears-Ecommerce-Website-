@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiOutlineMagnifyingGlass,
@@ -47,11 +47,9 @@ export default function Orders() {
     }
   };
 
-  import('react').then((React) => {
-    React.useEffect(() => {
-      fetchOrders();
-    }, []);
-  });
+  useEffect(() => {
+    fetchOrders();
+  }, []);
 
   const filtered = useMemo(() => {
     return orders.filter((o) => {

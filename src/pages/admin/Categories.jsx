@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiOutlinePlus,
@@ -40,11 +40,9 @@ export default function Categories() {
     }
   };
 
-  import('react').then((React) => {
-    React.useEffect(() => {
-      fetchCategories();
-    }, []);
-  });
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   const generateSlug = (name) =>
     name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').trim();

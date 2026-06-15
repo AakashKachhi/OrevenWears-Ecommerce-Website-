@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import {
@@ -43,15 +43,13 @@ export default function Dashboard() {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  import('react').then((React) => {
-    React.useEffect(() => {
-      Promise.all([getOrders(), getProducts({ limit: 1000 })]).then(([oData, pData]) => {
-        setOrders(oData || []);
-        setProducts(pData?.data || []);
-        setIsLoading(false);
-      });
-    }, []);
-  });
+  useEffect(() => {
+    Promise.all([getOrders(), getProducts({ limit: 1000 })]).then(([oData, pData]) => {
+      setOrders(oData || []);
+      setProducts(pData?.data || []);
+      setIsLoading(false);
+    });
+  }, []);
 
   if (isLoading) {
     return (
