@@ -283,13 +283,6 @@ CREATE POLICY "Admins can manage orders" ON public.orders FOR ALL USING (
   EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
 );
 
--- Order items: follows order visibility
-CREATE POLICY "Order items follow order access" ON public.order_items FOR SELECT USING (
-  EXISTS (SELECT 1 FROM public.orders WHERE orders.id = order_id AND (orders.user_id = auth.uid()))
-);
-CREATE POLICY "Admins can manage order items" ON public.order_items FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
-);
 
 -- Payment proofs: follows order visibility
 CREATE POLICY "Payment proofs follow order access" ON public.payment_proofs FOR SELECT USING (
