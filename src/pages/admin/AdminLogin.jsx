@@ -4,8 +4,7 @@ import { motion } from 'framer-motion';
 import { HiOutlineEye, HiOutlineEyeSlash, HiOutlineLockClosed, HiOutlineEnvelope } from 'react-icons/hi2';
 import toast from 'react-hot-toast';
 
-const ADMIN_EMAIL = 'admin@orvenwears.com';
-const ADMIN_PASSWORD = 'admin123';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -20,20 +19,29 @@ export default function AdminLogin() {
     setError('');
     setIsLoading(true);
 
-    // Simulate API delay
-    await new Promise((r) => setTimeout(r, 800));
-
-    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-      localStorage.setItem(
-        'orven-admin-auth',
-        JSON.stringify({ email, role: 'admin', loginAt: new Date().toISOString() })
-      );
-      toast.success('Welcome back, Admin!');
-      navigate('/admin');
-    } else {
-      setError('Invalid email or password. Try admin@orvenwears.com / admin123');
+    if (!isSupabaseConfigured) {
+      setError('Database is not configured. Please connect Supabase first.');
       setIsLoading(false);
+      return;
     }
+
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (authError) {
+      setError(authError.message || 'Invalid email or password.');
+      setIsLoading(false);
+      return;
+    }
+
+    localStorage.setItem(
+      'orven-admin-auth',
+      JSON.stringify({ email: data.user.email, role: 'admin', loginAt: new Date().toISOString() })
+    );
+    toast.success('Welcome back, Admin!');
+    navigate('/admin');
   };
 
   return (
@@ -94,7 +102,7 @@ export default function AdminLogin() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@orvenwears.com"
+                  placeholder="Enter your email"
                   required
                   className="w-full bg-white/5 border border-white/10 rounded-md pl-10 pr-4 py-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#C9A96E] focus:ring-1 focus:ring-[#C9A96E]/30 transition-all duration-200"
                 />
@@ -166,13 +174,6 @@ export default function AdminLogin() {
               )}
             </motion.button>
           </form>
-
-          {/* Demo hint */}
-          <div className="mt-6 pt-5 border-t border-white/10">
-            <p className="text-center text-white/30 text-[11px]">
-              Demo: <span className="text-white/50">admin@orvenwears.com</span> / <span className="text-white/50">admin123</span>
-            </p>
-          </div>
         </motion.div>
 
         {/* Footer */}
