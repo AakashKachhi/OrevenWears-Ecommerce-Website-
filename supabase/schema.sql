@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS public.products CASCADE;
 DROP TABLE IF EXISTS public.categories CASCADE;
 DROP TABLE IF EXISTS public.profiles CASCADE;
 DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
+DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
 
 -- ═══════════════════════════════════════════════════════════════
 -- PROFILES (extends Supabase auth.users)
@@ -243,6 +244,17 @@ CREATE INDEX idx_orders_status ON public.orders(status);
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ═══════════════════════════════════════════════════════════════
 
+-- Helper function to check admin role without infinite recursion
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- Enable RLS on all tables
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
@@ -259,19 +271,19 @@ ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
 CREATE POLICY "Admins can view all profiles" ON public.profiles FOR SELECT USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Categories: public read, admin write
 CREATE POLICY "Categories are viewable by everyone" ON public.categories FOR SELECT USING (true);
 CREATE POLICY "Admins can manage categories" ON public.categories FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Products: public read active products, admin write
 CREATE POLICY "Active products are viewable by everyone" ON public.products FOR SELECT USING (is_active = true);
 CREATE POLICY "Admins can manage products" ON public.products FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 
@@ -280,7 +292,7 @@ CREATE POLICY "Admins can manage products" ON public.products FOR ALL USING (
 CREATE POLICY "Users can view own orders" ON public.orders FOR SELECT USING (user_id = auth.uid());
 CREATE POLICY "Users can create orders" ON public.orders FOR INSERT WITH CHECK (true);
 CREATE POLICY "Admins can manage orders" ON public.orders FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 
@@ -290,38 +302,38 @@ CREATE POLICY "Payment proofs follow order access" ON public.payment_proofs FOR 
 );
 CREATE POLICY "Anyone can upload payment proof" ON public.payment_proofs FOR INSERT WITH CHECK (true);
 CREATE POLICY "Admins can manage payment proofs" ON public.payment_proofs FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Coupons: public read active, admin write
 CREATE POLICY "Active coupons are viewable" ON public.coupons FOR SELECT USING (is_active = true);
 CREATE POLICY "Admins can manage coupons" ON public.coupons FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Payment methods: public read enabled, admin write
 CREATE POLICY "Enabled payment methods are viewable" ON public.payment_methods FOR SELECT USING (is_enabled = true);
 CREATE POLICY "Admins can manage payment methods" ON public.payment_methods FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Site settings: public read, admin write
 CREATE POLICY "Site settings are viewable by everyone" ON public.site_settings FOR SELECT USING (true);
 CREATE POLICY "Admins can manage site settings" ON public.site_settings FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Banners: public read active, admin write
 CREATE POLICY "Active banners are viewable" ON public.banners FOR SELECT USING (is_active = true);
 CREATE POLICY "Admins can manage banners" ON public.banners FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- Reviews: public read approved, admin write
 CREATE POLICY "Approved reviews are viewable" ON public.reviews FOR SELECT USING (is_approved = true);
 CREATE POLICY "Anyone can create reviews" ON public.reviews FOR INSERT WITH CHECK (true);
 CREATE POLICY "Admins can manage reviews" ON public.reviews FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  public.is_admin()
 );
 
 -- ═══════════════════════════════════════════════════════════════
