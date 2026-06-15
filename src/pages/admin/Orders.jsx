@@ -84,6 +84,274 @@ export default function Orders() {
     }
   };
 
+  const handlePrintInvoice = (order) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Pop-up blocked! Please allow pop-ups to print the invoice.');
+      return;
+    }
+
+    const itemsHtml = order.items.map((item) => {
+      const qty = item.qty || item.quantity || 1;
+      return `
+        <tr>
+          <td>
+            <div style="font-weight: 600; color: #1a1a1a;">${item.name}</div>
+            <div style="font-size: 11px; color: #666; margin-top: 2px;">Size: ${item.size}</div>
+          </td>
+          <td style="text-align: right; color: #666;">PKR ${item.price.toLocaleString()}</td>
+          <td style="text-align: center; color: #666;">${qty}</td>
+          <td style="text-align: right; font-weight: 600; color: #1a1a1a;">PKR ${(item.price * qty).toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const discountRow = order.discount > 0 ? `
+      <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+        <span style="color: #666;">Discount ${order.couponCode ? `(${order.couponCode})` : ''}</span>
+        <span style="color: #22c55e; font-weight: 500;">-PKR ${order.discount.toLocaleString()}</span>
+      </div>
+    ` : '';
+
+    const shippingVal = order.shippingCost > 0 ? `PKR ${order.shippingCost.toLocaleString()}` : 'Free';
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Invoice - ${order.id}</title>
+        <style>
+          body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+            font-size: 13px;
+            line-height: 1.5;
+            background-color: #fff;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 25px;
+            margin-bottom: 30px;
+          }
+          .brand-logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 0.15em;
+            color: #1a1a1a;
+            text-transform: uppercase;
+            margin: 0;
+          }
+          .brand-subtitle {
+            font-size: 10px;
+            color: #C9A96E;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-top: 4px;
+            font-weight: 600;
+          }
+          .invoice-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin: 0;
+            text-align: right;
+          }
+          .invoice-details {
+            text-align: right;
+            margin-top: 8px;
+            color: #666;
+            font-size: 12px;
+          }
+          .invoice-details span {
+            font-weight: 600;
+            color: #1a1a1a;
+          }
+          .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+          }
+          .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #999;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 5px;
+          }
+          .address-info p {
+            margin: 0 0 4px 0;
+            color: #555;
+          }
+          .address-info .name {
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 14px;
+            margin-bottom: 6px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          th {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #999;
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid #e5e5e5;
+            background-color: #fafafa;
+          }
+          td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+          }
+          .summary-card {
+            display: flex;
+            justify-content: flex-end;
+          }
+          .summary-table {
+            width: 300px;
+          }
+          .total-row {
+            border-top: 2px solid #1a1a1a;
+            padding-top: 12px;
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a1a;
+          }
+          .footer {
+            margin-top: 60px;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 11px;
+          }
+          @media print {
+            body {
+              padding: 0;
+            }
+            .no-print {
+              display: none;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <h1 class="brand-logo">ORVEN WEARS</h1>
+            <div class="brand-subtitle">Premium Clothing</div>
+          </div>
+          <div>
+            <h2 class="invoice-title">INVOICE</h2>
+            <div class="invoice-details">
+              <div>Invoice No: <span>${order.id}</span></div>
+              <div>Date: <span>${new Date(order.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>
+              <div>Payment Method: <span style="text-transform: uppercase;">${order.paymentMethod}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <div class="section-title">Bill To</div>
+            <div class="address-info">
+              <p class="name">${order.customer.fullName}</p>
+              <p>${order.customer.address}</p>
+              <p>${order.customer.city || ''}${order.customer.state ? `, ${order.customer.state}` : ''} ${order.customer.zip || ''}</p>
+              <p>Phone: ${order.customer.phone}</p>
+              ${order.customer.email ? `<p>Email: ${order.customer.email}</p>` : ''}
+            </div>
+          </div>
+          <div>
+            <div class="section-title">Store Details</div>
+            <div class="address-info">
+              <p class="name">ORVEN WEARS</p>
+              <p>Online Store - Pakistan</p>
+              <p>Email: support@orvenwears.com</p>
+              <p>Website: orvenwears.com</p>
+            </div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Item Description</th>
+              <th style="text-align: right;">Price</th>
+              <th style="text-align: center;">Qty</th>
+              <th style="text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsHtml}
+          </tbody>
+        </table>
+
+        <div class="summary-card">
+          <div class="summary-table">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+              <span style="color: #666;">Subtotal</span>
+              <span style="color: #1a1a1a; font-weight: 500;">PKR ${order.subtotal.toLocaleString()}</span>
+            </div>
+            ${discountRow}
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+              <span style="color: #666;">Shipping</span>
+              <span style="color: #1a1a1a; font-weight: 500;">${shippingVal}</span>
+            </div>
+            <div class="total-row">
+              <span>Total Amount</span>
+              <span>PKR ${order.total.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+
+        ${order.notes ? `
+          <div style="margin-top: 30px; background-color: #fafafa; padding: 15px; border-radius: 4px; border-left: 3px solid #C9A96E;">
+            <div style="font-weight: 700; font-size: 11px; text-transform: uppercase; color: #999; margin-bottom: 5px;">Order Notes</div>
+            <div style="color: #555; font-size: 12px;">${order.notes}</div>
+          </div>
+        ` : ''}
+
+        <div class="footer">
+          <p>Thank you for shopping with ORVEN WEARS!</p>
+          <p>This is a system generated invoice.</p>
+        </div>
+
+        <script>
+          window.onload = function() {
+            window.print();
+            setTimeout(function() {
+              window.close();
+            }, 500);
+          };
+        </script>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+  };
+
   const formatDate = (d) => {
     const date = new Date(d);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -253,7 +521,7 @@ export default function Orders() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => toast.success('Invoice print simulated')}
+                    onClick={() => handlePrintInvoice(selectedOrder)}
                     className="p-2 text-[#666] hover:text-[#1a1a1a] hover:bg-[#f5f5f5] rounded-md transition-colors"
                     title="Print Invoice"
                   >
@@ -347,11 +615,11 @@ export default function Orders() {
                             {item.name}
                           </p>
                           <p className="text-[11px] text-[#999]">
-                            Size: {item.size} · Qty: {item.qty}
+                            Size: {item.size} · Qty: {item.qty || item.quantity || 1}
                           </p>
                         </div>
                         <span className="text-[13px] font-semibold text-[#1a1a1a]">
-                           PKR {(item.price * item.qty).toLocaleString()}
+                           PKR {(item.price * (item.qty || item.quantity || 1)).toLocaleString()}
                         </span>
                       </div>
                     ))}
