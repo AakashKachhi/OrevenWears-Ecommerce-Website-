@@ -99,7 +99,8 @@ export default function Coupons() {
       await fetchCoupons();
       setShowModal(false);
     } catch (err) {
-      toast.error('Failed to save coupon. Ensure the code is unique.');
+      console.error(err);
+      toast.error(err.message || 'Failed to save coupon.');
     } finally {
       setIsSaving(false);
     }
