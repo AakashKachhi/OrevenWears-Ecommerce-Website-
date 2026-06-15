@@ -45,7 +45,7 @@ CREATE TABLE public.categories (
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
   description TEXT,
-  image TEXT,
+  image_url TEXT,
   sort_order INT DEFAULT 0,
   is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -62,10 +62,13 @@ CREATE TABLE public.products (
   description TEXT,
   price DECIMAL(10,2) NOT NULL,
   discount_price DECIMAL(10,2),
-  category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  category_slug TEXT,
+  category TEXT,
   sku TEXT UNIQUE,
   material TEXT,
   care_instructions TEXT,
+  images JSONB DEFAULT '[]'::jsonb,
+  sizes JSONB DEFAULT '[]'::jsonb,
   tags TEXT[] DEFAULT '{}',
   is_featured BOOLEAN DEFAULT FALSE,
   is_active BOOLEAN DEFAULT TRUE,
@@ -75,30 +78,6 @@ CREATE TABLE public.products (
   meta_description TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ═══════════════════════════════════════════════════════════════
--- PRODUCT IMAGES
--- ═══════════════════════════════════════════════════════════════
-CREATE TABLE public.product_images (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  product_id UUID REFERENCES public.products(id) ON DELETE CASCADE NOT NULL,
-  url TEXT NOT NULL,
-  alt_text TEXT,
-  sort_order INT DEFAULT 0,
-  is_featured BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ═══════════════════════════════════════════════════════════════
--- PRODUCT SIZES
--- ═══════════════════════════════════════════════════════════════
-CREATE TABLE public.product_sizes (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  product_id UUID REFERENCES public.products(id) ON DELETE CASCADE NOT NULL,
-  size TEXT NOT NULL CHECK (size IN ('XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL')),
-  stock INT DEFAULT 0,
-  UNIQUE(product_id, size)
 );
 
 -- ═══════════════════════════════════════════════════════════════
@@ -260,7 +239,7 @@ CREATE TABLE public.reviews (
 -- ═══════════════════════════════════════════════════════════════
 -- INDEXES for performance
 -- ═══════════════════════════════════════════════════════════════
-CREATE INDEX idx_products_category ON public.products(category_id);
+CREATE INDEX idx_products_category_slug ON public.products(category_slug);
 CREATE INDEX idx_products_slug ON public.products(slug);
 CREATE INDEX idx_products_featured ON public.products(is_featured) WHERE is_featured = TRUE;
 CREATE INDEX idx_products_active ON public.products(is_active) WHERE is_active = TRUE;
@@ -268,8 +247,6 @@ CREATE INDEX idx_orders_number ON public.orders(order_number);
 CREATE INDEX idx_orders_status ON public.orders(order_status);
 CREATE INDEX idx_orders_customer_phone ON public.orders(customer_phone);
 CREATE INDEX idx_order_items_order ON public.order_items(order_id);
-CREATE INDEX idx_product_images_product ON public.product_images(product_id);
-CREATE INDEX idx_product_sizes_product ON public.product_sizes(product_id);
 
 -- ═══════════════════════════════════════════════════════════════
 -- ROW LEVEL SECURITY (RLS) POLICIES
@@ -279,8 +256,6 @@ CREATE INDEX idx_product_sizes_product ON public.product_sizes(product_id);
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.product_images ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.product_sizes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_proofs ENABLE ROW LEVEL SECURITY;
@@ -309,17 +284,7 @@ CREATE POLICY "Admins can manage products" ON public.products FOR ALL USING (
   EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
 );
 
--- Product images: public read, admin write
-CREATE POLICY "Product images are viewable by everyone" ON public.product_images FOR SELECT USING (true);
-CREATE POLICY "Admins can manage product images" ON public.product_images FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
-);
 
--- Product sizes: public read, admin write
-CREATE POLICY "Product sizes are viewable by everyone" ON public.product_sizes FOR SELECT USING (true);
-CREATE POLICY "Admins can manage product sizes" ON public.product_sizes FOR ALL USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
-);
 
 -- Orders: customers see own, admins see all
 CREATE POLICY "Users can view own orders" ON public.orders FOR SELECT USING (user_id = auth.uid());
