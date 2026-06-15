@@ -6,6 +6,22 @@
 -- ── Enable UUID extension ────────────────────────────────────
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- ── Cleanup Existing Tables (if any) ──────────────────────────
+DROP TABLE IF EXISTS public.reviews CASCADE;
+DROP TABLE IF EXISTS public.banners CASCADE;
+DROP TABLE IF EXISTS public.site_settings CASCADE;
+DROP TABLE IF EXISTS public.payment_methods CASCADE;
+DROP TABLE IF EXISTS public.coupons CASCADE;
+DROP TABLE IF EXISTS public.payment_proofs CASCADE;
+DROP TABLE IF EXISTS public.order_items CASCADE;
+DROP TABLE IF EXISTS public.orders CASCADE;
+DROP TABLE IF EXISTS public.product_sizes CASCADE;
+DROP TABLE IF EXISTS public.product_images CASCADE;
+DROP TABLE IF EXISTS public.products CASCADE;
+DROP TABLE IF EXISTS public.categories CASCADE;
+DROP TABLE IF EXISTS public.profiles CASCADE;
+DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
+
 -- ═══════════════════════════════════════════════════════════════
 -- PROFILES (extends Supabase auth.users)
 -- ═══════════════════════════════════════════════════════════════
