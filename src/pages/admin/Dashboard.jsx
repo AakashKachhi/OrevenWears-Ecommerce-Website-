@@ -111,7 +111,7 @@ export default function Dashboard() {
     { day: 'Fri', value: totalRevenue * 0.12 },
     { day: 'Sat', value: totalRevenue * 0.25 },
     { day: 'Sun', value: totalRevenue * 0.1 },
-  ].map(d => ({ ...d, value: d.value || Math.random() * 1000 }));
+  ].map(d => ({ ...d, value: totalRevenue === 0 ? 0 : d.value }));
 
   const maxRevenue = Math.max(...revenueData.map((d) => d.value), 1);
 
