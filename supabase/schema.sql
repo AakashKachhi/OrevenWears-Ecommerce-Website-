@@ -289,7 +289,7 @@ CREATE POLICY "Admins can manage products" ON public.products FOR ALL USING (
 
 
 -- Orders: customers see own, admins see all
-CREATE POLICY "Users can view own orders" ON public.orders FOR SELECT USING (user_id = auth.uid());
+CREATE POLICY "Users can view own orders" ON public.orders FOR SELECT USING (user_id = auth.uid() OR user_id IS NULL);
 CREATE POLICY "Users can create orders" ON public.orders FOR INSERT WITH CHECK (true);
 CREATE POLICY "Admins can manage orders" ON public.orders FOR ALL USING (
   public.is_admin()
@@ -298,7 +298,7 @@ CREATE POLICY "Admins can manage orders" ON public.orders FOR ALL USING (
 
 -- Payment proofs: follows order visibility
 CREATE POLICY "Payment proofs follow order access" ON public.payment_proofs FOR SELECT USING (
-  EXISTS (SELECT 1 FROM public.orders WHERE orders.id = order_id AND (orders.user_id = auth.uid()))
+  EXISTS (SELECT 1 FROM public.orders WHERE orders.id = order_id AND (orders.user_id = auth.uid() OR orders.user_id IS NULL))
 );
 CREATE POLICY "Anyone can upload payment proof" ON public.payment_proofs FOR INSERT WITH CHECK (true);
 CREATE POLICY "Admins can manage payment proofs" ON public.payment_proofs FOR ALL USING (

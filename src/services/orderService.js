@@ -95,6 +95,17 @@ export async function createOrder(orderData) {
   // ── Supabase path ────────────────────────────────────────
   if (isSupabaseConfigured && supabase) {
     try {
+      // Get current user if logged in
+      let userId = null
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.user) {
+          userId = session.user.id
+        }
+      } catch (e) {
+        console.warn('Failed to get session:', e)
+      }
+
       const { data, error } = await supabase
         .from('orders')
         .insert([
@@ -111,6 +122,7 @@ export async function createOrder(orderData) {
             total: order.total,
             notes: order.notes,
             status_history: order.statusHistory,
+            user_id: userId,
           },
         ])
         .select()
