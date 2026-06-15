@@ -766,9 +766,9 @@ export default function Checkout() {
                   />
                   <Button 
                     variant="primary" 
-                    onClick={() => {
+                    onClick={async () => {
                       if (!couponInput) return;
-                      const res = applyCoupon(couponInput);
+                      const res = await applyCoupon(couponInput);
                       if (res.success) {
                         toast.success(res.message);
                         setCouponInput('');

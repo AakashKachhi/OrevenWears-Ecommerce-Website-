@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import { demoCoupons } from '../lib/demoData'
+import { getCouponByCode } from '../services/couponService'
 
 /**
  * Cart Store — Zustand with localStorage persistence
@@ -58,7 +58,7 @@ const useCartStore = create(
 
         // Recalculate discount if a coupon is applied
         const { couponCode } = get()
-        if (couponCode) get().applyCoupon(couponCode)
+        if (couponCode) get()._recalculateDiscount()
       },
 
       /**
@@ -70,7 +70,7 @@ const useCartStore = create(
         }))
         // Recalculate discount
         const { couponCode } = get()
-        if (couponCode) get().applyCoupon(couponCode)
+        if (couponCode) get()._recalculateDiscount()
       },
 
       /**
@@ -90,7 +90,7 @@ const useCartStore = create(
         })
         // Recalculate discount
         const { couponCode } = get()
-        if (couponCode) get().applyCoupon(couponCode)
+        if (couponCode) get()._recalculateDiscount()
       },
 
       /**
@@ -106,31 +106,48 @@ const useCartStore = create(
         }),
 
       /**
-       * Validate and apply a coupon code.
+       * Internal synchronous recalculation of discount based on currently applied coupon details
+       */
+      _recalculateDiscount: () => {
+        const state = get()
+        if (!state.couponCode) return
+        const subtotal = state.getSubtotal()
+        let discountAmount = 0
+        if (state._discountType === 'percentage') {
+          discountAmount = (subtotal * state._discountValue) / 100
+        } else {
+          discountAmount = state._discountValue
+        }
+        discountAmount = Math.min(discountAmount, subtotal)
+        set({ discount: Math.round(discountAmount * 100) / 100 })
+      },
+
+      /**
+       * Validate and apply a coupon code from database.
        * Returns { success: boolean, message: string }
        */
-      applyCoupon: (code) => {
+      applyCoupon: async (code) => {
         const upperCode = code.toUpperCase().trim()
-        const coupon = demoCoupons.find((c) => c.code === upperCode)
+        const coupon = await getCouponByCode(upperCode)
 
-        if (!coupon) {
-          return { success: false, message: 'Invalid coupon code.' }
+        if (!coupon || !coupon.is_active) {
+          return { success: false, message: 'Invalid or expired coupon code.' }
         }
 
         const subtotal = get().getSubtotal()
 
-        if (subtotal < coupon.minOrder) {
+        if (subtotal < coupon.min_order) {
           return {
             success: false,
-            message: `Minimum order of $${coupon.minOrder.toFixed(2)} required for this coupon.`,
+            message: `Minimum order of Rs. ${coupon.min_order.toLocaleString()} required for this coupon.`,
           }
         }
 
         let discountAmount = 0
-        if (coupon.discountType === 'percentage') {
-          discountAmount = (subtotal * coupon.discountValue) / 100
+        if (coupon.discount_type === 'percentage') {
+          discountAmount = (subtotal * coupon.discount_value) / 100
         } else {
-          discountAmount = coupon.discountValue
+          discountAmount = coupon.discount_value
         }
 
         // Cap discount at subtotal
@@ -139,11 +156,11 @@ const useCartStore = create(
         set({
           couponCode: upperCode,
           discount: Math.round(discountAmount * 100) / 100,
-          _discountType: coupon.discountType,
-          _discountValue: coupon.discountValue,
+          _discountType: coupon.discount_type,
+          _discountValue: coupon.discount_value,
         })
 
-        return { success: true, message: coupon.description }
+        return { success: true, message: 'Coupon applied successfully!' }
       },
 
       /**

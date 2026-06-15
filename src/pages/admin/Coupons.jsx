@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiOutlinePlus,
@@ -7,18 +7,8 @@ import {
   HiOutlineXMark,
   HiOutlineTicket,
 } from 'react-icons/hi2';
-import { demoCoupons } from '../../lib/demoData';
 import toast from 'react-hot-toast';
-
-const initialCoupons = demoCoupons.map((c, i) => ({
-  ...c,
-  id: `coupon-${i + 1}`,
-  startDate: '2026-01-01',
-  endDate: '2026-12-31',
-  maxUsage: 100,
-  usedCount: Math.floor(Math.random() * 40) + 5,
-  active: true,
-}));
+import { getCoupons, createCoupon, updateCoupon, deleteCoupon, toggleCouponActive } from '../../services/couponService';
 
 const emptyCoupon = {
   id: '',
@@ -35,14 +25,41 @@ const emptyCoupon = {
 };
 
 export default function Coupons() {
-  const [coupons, setCoupons] = useState(initialCoupons);
+  const [coupons, setCoupons] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({ ...emptyCoupon });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    fetchCoupons();
+  }, []);
+
+  const fetchCoupons = async () => {
+    setIsLoading(true);
+    const data = await getCoupons();
+    // Map the database snake_case fields to camelCase for the UI
+    const mapped = data.map(c => ({
+      id: c.id,
+      code: c.code,
+      discountType: c.discount_type,
+      discountValue: c.discount_value,
+      minOrder: c.min_order,
+      description: c.description || '',
+      startDate: c.start_date ? c.start_date.split('T')[0] : '',
+      endDate: c.end_date ? c.end_date.split('T')[0] : '',
+      maxUsage: c.max_uses || '',
+      usedCount: c.used_count || 0,
+      active: c.is_active,
+    }));
+    setCoupons(mapped);
+    setIsLoading(false);
+  };
 
   const openAdd = () => {
     setEditing(null);
-    setFormData({ ...emptyCoupon, id: `coupon-${Date.now()}` });
+    setFormData({ ...emptyCoupon });
     setShowModal(true);
   };
 
@@ -52,39 +69,51 @@ export default function Coupons() {
     setShowModal(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Delete this coupon?')) {
-      setCoupons((prev) => prev.filter((c) => c.id !== id));
-      toast.success('Coupon deleted');
+      try {
+        await deleteCoupon(id);
+        setCoupons((prev) => prev.filter((c) => c.id !== id));
+        toast.success('Coupon deleted');
+      } catch (err) {
+        toast.error('Failed to delete coupon');
+      }
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.code || !formData.discountValue) {
       toast.error('Code and discount value are required');
       return;
     }
-    const data = {
-      ...formData,
-      code: formData.code.toUpperCase(),
-      discountValue: parseFloat(formData.discountValue),
-      minOrder: parseFloat(formData.minOrder) || 0,
-      maxUsage: parseInt(formData.maxUsage) || 100,
-    };
-    if (editing) {
-      setCoupons((prev) => prev.map((c) => (c.id === editing.id ? data : c)));
-      toast.success('Coupon updated');
-    } else {
-      setCoupons((prev) => [data, ...prev]);
-      toast.success('Coupon created');
+    
+    setIsSaving(true);
+    try {
+      if (editing) {
+        await updateCoupon(editing.id, formData);
+        toast.success('Coupon updated');
+      } else {
+        await createCoupon(formData);
+        toast.success('Coupon created');
+      }
+      await fetchCoupons();
+      setShowModal(false);
+    } catch (err) {
+      toast.error('Failed to save coupon. Ensure the code is unique.');
+    } finally {
+      setIsSaving(false);
     }
-    setShowModal(false);
   };
 
-  const toggleActive = (id) => {
-    setCoupons((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
-    );
+  const toggleActive = async (id, currentStatus) => {
+    try {
+      await toggleCouponActive(id, currentStatus);
+      setCoupons((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
+      );
+    } catch (err) {
+      toast.error('Failed to toggle status');
+    }
   };
 
   return (
@@ -163,7 +192,7 @@ export default function Coupons() {
                   </td>
                   <td className="px-5 py-3">
                     <button
-                      onClick={() => toggleActive(coupon.id)}
+                      onClick={() => toggleActive(coupon.id, coupon.active)}
                       className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm cursor-pointer transition-colors ${
                         coupon.active
                           ? 'bg-[#22c55e]/10 text-[#22c55e]'
@@ -348,9 +377,10 @@ export default function Coupons() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={handleSave}
-                  className="px-6 py-2.5 bg-[#1a1a1a] text-white text-xs font-semibold uppercase tracking-wider rounded-md hover:bg-[#333] transition-colors cursor-pointer shadow-sm"
+                  disabled={isSaving}
+                  className="px-6 py-2.5 bg-[#1a1a1a] text-white text-xs font-semibold uppercase tracking-wider rounded-md hover:bg-[#333] transition-colors cursor-pointer shadow-sm disabled:opacity-50"
                 >
-                  {editing ? 'Update' : 'Create'}
+                  {isSaving ? 'Saving...' : editing ? 'Update' : 'Create'}
                 </motion.button>
               </div>
             </motion.div>
