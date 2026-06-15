@@ -101,15 +101,12 @@ CREATE TABLE public.products (
 -- ═══════════════════════════════════════════════════════════════
 CREATE TABLE public.orders (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  order_number TEXT NOT NULL UNIQUE,
-  customer_name TEXT NOT NULL,
-  customer_email TEXT,
-  customer_phone TEXT NOT NULL,
-  shipping_address TEXT NOT NULL,
-  shipping_city TEXT NOT NULL,
-  shipping_state TEXT,
-  shipping_postal_code TEXT,
-  order_notes TEXT,
+  tracking_id TEXT NOT NULL UNIQUE,
+  status TEXT DEFAULT 'pending',
+  items JSONB NOT NULL,
+  customer JSONB NOT NULL,
+  shipping_method TEXT,
+  shipping_cost DECIMAL(10,2) DEFAULT 0,
   subtotal DECIMAL(10,2) NOT NULL,
   discount DECIMAL(10,2) DEFAULT 0,
   shipping_cost DECIMAL(10,2) DEFAULT 0,
@@ -259,10 +256,8 @@ CREATE INDEX idx_products_category_slug ON public.products(category_slug);
 CREATE INDEX idx_products_slug ON public.products(slug);
 CREATE INDEX idx_products_featured ON public.products(is_featured) WHERE is_featured = TRUE;
 CREATE INDEX idx_products_active ON public.products(is_active) WHERE is_active = TRUE;
-CREATE INDEX idx_orders_number ON public.orders(order_number);
-CREATE INDEX idx_orders_status ON public.orders(order_status);
-CREATE INDEX idx_orders_customer_phone ON public.orders(customer_phone);
-CREATE INDEX idx_order_items_order ON public.order_items(order_id);
+CREATE INDEX idx_orders_tracking ON public.orders(tracking_id);
+CREATE INDEX idx_orders_status ON public.orders(status);
 
 -- ═══════════════════════════════════════════════════════════════
 -- ROW LEVEL SECURITY (RLS) POLICIES
@@ -273,7 +268,6 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_proofs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_methods ENABLE ROW LEVEL SECURITY;

@@ -94,9 +94,13 @@ export default function Checkout() {
   const discount = useCartStore((s) => s.discount);
   const couponCode = useCartStore((s) => s.couponCode);
   const clearCart = useCartStore((s) => s.clearCart);
+  const applyCoupon = useCartStore((s) => s.applyCoupon);
+  const removeCoupon = useCartStore((s) => s.removeCoupon);
 
   const subtotal = getSubtotal();
   const total = getTotal();
+
+  const [couponInput, setCouponInput] = useState('');
 
   const [paymentMethods, setPaymentMethods] = useState(DEFAULT_PAYMENT_METHODS_MAPPED);
   const [whatsappNumber, setWhatsappNumber] = useState('923001234567');
@@ -749,6 +753,45 @@ export default function Checkout() {
                     </p>
                   </div>
                 ))}
+              </div>
+
+              {/* Coupon Form */}
+              <div className="mb-6 border-t border-border pt-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Discount code"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    className="flex-1 text-sm bg-white"
+                  />
+                  <Button 
+                    variant="primary" 
+                    onClick={() => {
+                      if (!couponInput) return;
+                      const res = applyCoupon(couponInput);
+                      if (res.success) {
+                        toast.success(res.message);
+                        setCouponInput('');
+                      } else {
+                        toast.error(res.message);
+                      }
+                    }}
+                    className="px-4"
+                  >
+                    Apply
+                  </Button>
+                </div>
+                {couponCode && (
+                  <div className="mt-3 flex items-center justify-between bg-[#C9A96E]/10 px-3 py-2 rounded text-sm text-[#C9A96E]">
+                    <span className="font-semibold tracking-wider uppercase">{couponCode}</span>
+                    <button 
+                      onClick={removeCoupon}
+                      className="text-text-muted hover:text-[#C9A96E] transition-colors"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Totals */}
