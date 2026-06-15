@@ -25,6 +25,7 @@ const TrackOrder = lazy(() => import('./pages/customer/TrackOrder'))
 const About = lazy(() => import('./pages/customer/About'))
 const Privacy = lazy(() => import('./pages/customer/Privacy'))
 const Terms = lazy(() => import('./pages/customer/Terms'))
+const NotFound = lazy(() => import('./pages/customer/NotFound'))
 
 // Lazy-loaded Admin Pages
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
@@ -121,6 +122,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <Terms />
+          </Suspense>
+        ),
+      },
+      {
+        path: '*',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <NotFound />
           </Suspense>
         ),
       },
