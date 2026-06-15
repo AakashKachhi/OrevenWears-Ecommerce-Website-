@@ -109,35 +109,15 @@ CREATE TABLE public.orders (
   shipping_cost DECIMAL(10,2) DEFAULT 0,
   subtotal DECIMAL(10,2) NOT NULL,
   discount DECIMAL(10,2) DEFAULT 0,
-  shipping_cost DECIMAL(10,2) DEFAULT 0,
-  total DECIMAL(10,2) NOT NULL,
   coupon_code TEXT,
-  payment_method TEXT NOT NULL CHECK (payment_method IN ('cod', 'easypaisa', 'jazzcash', 'bank_transfer')),
-  payment_status TEXT DEFAULT 'pending' CHECK (payment_status IN ('pending', 'verified', 'failed')),
-  order_status TEXT DEFAULT 'placed' CHECK (order_status IN (
-    'placed', 'awaiting_verification', 'payment_verified', 
-    'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'
-  )),
+  total DECIMAL(10,2) NOT NULL,
+  notes TEXT,
+  payment_method TEXT,
+  payment_status TEXT DEFAULT 'pending',
   status_history JSONB DEFAULT '[]',
   user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ═══════════════════════════════════════════════════════════════
--- ORDER ITEMS
--- ═══════════════════════════════════════════════════════════════
-CREATE TABLE public.order_items (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  order_id UUID REFERENCES public.orders(id) ON DELETE CASCADE NOT NULL,
-  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
-  product_name TEXT NOT NULL,
-  product_image TEXT,
-  size TEXT NOT NULL,
-  quantity INT NOT NULL,
-  unit_price DECIMAL(10,2) NOT NULL,
-  total_price DECIMAL(10,2) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- ═══════════════════════════════════════════════════════════════
