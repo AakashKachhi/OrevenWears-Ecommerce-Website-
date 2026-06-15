@@ -425,37 +425,18 @@ function NewArrivals() {
             </motion.h2>
             <div className="divider-accent !mx-0 mt-4" />
           </div>
-          <motion.div variants={fadeInUp} className="hidden md:flex items-center gap-2">
-            <button
-              onClick={() => scroll('left')}
-              className="w-10 h-10 rounded-full border border-border flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
-              aria-label="Scroll left"
-            >
-              <HiOutlineArrowLongRight className="w-5 h-5 rotate-180" />
-            </button>
-            <button
-              onClick={() => scroll('right')}
-              className="w-10 h-10 rounded-full border border-border flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
-              aria-label="Scroll right"
-            >
-              <HiOutlineArrowLongRight className="w-5 h-5" />
-            </button>
-          </motion.div>
         </div>
 
-        <div
-          ref={scrollRef}
-          className="flex gap-4 md:gap-6 overflow-x-auto no-scrollbar pb-4 snap-x snap-mandatory"
+        <motion.div
+          variants={staggerContainer}
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
         >
           {products.map((product) => (
-            <div
-              key={product.id}
-              className="flex-shrink-0 w-[260px] sm:w-[280px] md:w-[300px] snap-start"
-            >
+            <motion.div key={product.id} variants={staggerItem}>
               <ProductCard product={mapProduct(product)} />
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </motion.section>
   );

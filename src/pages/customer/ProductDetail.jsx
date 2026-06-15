@@ -557,7 +557,7 @@ export default function ProductDetail() {
               </Button>
 
               {/* WhatsApp Buttons */}
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <a
                   href={getWhatsAppUrl('chat')}
                   target="_blank"
