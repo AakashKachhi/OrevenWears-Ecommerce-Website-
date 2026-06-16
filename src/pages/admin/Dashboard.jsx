@@ -206,7 +206,7 @@ export default function Dashboard() {
             {revenueData.map((d, i) => (
               <div key={d.day} className="flex-1 flex flex-col items-center gap-2">
                 <span className="text-[10px] font-medium text-[#666]">
-                  PKR {(d.value / 1000).toFixed(1)}k
+                  {d.value >= 1000 ? `PKR ${(d.value / 1000).toFixed(1)}k` : `PKR ${d.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
                 </span>
                 <motion.div
                   className="w-full rounded-t-md bg-gradient-to-t from-[#C9A96E] to-[#D4B978]"
