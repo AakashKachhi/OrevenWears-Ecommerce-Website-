@@ -97,17 +97,24 @@ export default function AdminLayout() {
       try {
         const orders = await getOrders();
         if (orders && orders.length > 0) {
-          const recent = orders.slice(0, 5).map((o, idx) => ({
-            id: o.id,
-            type: 'order',
-            title: `New Order: ${o.id}`,
-            message: `${o.customer?.fullName || 'Someone'} placed an order of PKR ${o.total.toLocaleString()}.`,
-            time: new Date(o.createdAt).toLocaleDateString(),
-            read: false,
-            icon: HiOutlineShoppingBag,
-            iconBg: '#3b82f615',
-            iconColor: '#3b82f6',
-          }));
+          const dismissedIds = JSON.parse(localStorage.getItem('orven-dismissed-notifications') || '[]');
+          const readIds = JSON.parse(localStorage.getItem('orven-read-notifications') || '[]');
+
+          const recent = orders
+            .slice(0, 5)
+            .map((o) => ({
+              id: o.id,
+              type: 'order',
+              title: `New Order: ${o.id}`,
+              message: `${o.customer?.fullName || 'Someone'} placed an order of PKR ${o.total.toLocaleString()}.`,
+              time: new Date(o.createdAt).toLocaleDateString(),
+              read: readIds.includes(o.id),
+              icon: HiOutlineShoppingBag,
+              iconBg: '#3b82f615',
+              iconColor: '#3b82f6',
+            }))
+            .filter((n) => !dismissedIds.includes(n.id));
+
           setNotifications(recent);
         }
       } catch (err) {
@@ -135,6 +142,11 @@ export default function AdminLayout() {
   const handleToggleNotif = () => {
     if (!notifOpen) {
       // Mark all as read when opening
+      const readIds = notifications.map((n) => n.id);
+      const existingRead = JSON.parse(localStorage.getItem('orven-read-notifications') || '[]');
+      const newRead = Array.from(new Set([...existingRead, ...readIds]));
+      localStorage.setItem('orven-read-notifications', JSON.stringify(newRead));
+
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     }
     setNotifOpen((prev) => !prev);
@@ -144,11 +156,20 @@ export default function AdminLayout() {
   // Dismiss a single notification
   const dismissNotif = (id, e) => {
     e.stopPropagation();
+    const existingDismissed = JSON.parse(localStorage.getItem('orven-dismissed-notifications') || '[]');
+    const newDismissed = Array.from(new Set([...existingDismissed, id]));
+    localStorage.setItem('orven-dismissed-notifications', JSON.stringify(newDismissed));
+
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
   // Clear all notifications
   const clearAll = () => {
+    const dismissedIds = notifications.map((n) => n.id);
+    const existingDismissed = JSON.parse(localStorage.getItem('orven-dismissed-notifications') || '[]');
+    const newDismissed = Array.from(new Set([...existingDismissed, ...dismissedIds]));
+    localStorage.setItem('orven-dismissed-notifications', JSON.stringify(newDismissed));
+
     setNotifications([]);
     setNotifOpen(false);
   };
