@@ -122,14 +122,15 @@ export default function Categories() {
       </div>
 
       {/* Category Cards */}
-        {isLoading ? (
-          <div className="col-span-full flex items-center justify-center min-h-[200px]">
-            <div className="w-8 h-8 border-2 border-slate-300 border-t-[#C9A96E] rounded-full animate-spin" />
-          </div>
-        ) : categories.length === 0 ? (
-          <div className="col-span-full text-center text-[#999] py-12">No categories found.</div>
-        ) : (
-          categories.map((cat) => (
+      {isLoading ? (
+        <div className="flex items-center justify-center min-h-[200px]">
+          <div className="w-8 h-8 border-2 border-slate-300 border-t-[#C9A96E] rounded-full animate-spin" />
+        </div>
+      ) : categories.length === 0 ? (
+        <div className="text-center text-[#999] py-12">No categories found.</div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {categories.map((cat) => (
             <motion.div
               key={cat.id}
               layout
@@ -153,13 +154,13 @@ export default function Categories() {
                 <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => openEdit(cat)}
-                    className="p-1.5 bg-white/90 rounded-md text-[#666] hover:text-[#C9A96E] shadow-sm transition-colors"
+                    className="p-1.5 bg-white/90 rounded-md text-[#666] hover:text-[#C9A96E] shadow-sm transition-colors cursor-pointer"
                   >
                     <HiOutlinePencilSquare className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => handleDelete(cat.id)}
-                    className="p-1.5 bg-white/90 rounded-md text-[#666] hover:text-[#ef4444] shadow-sm transition-colors"
+                    className="p-1.5 bg-white/90 rounded-md text-[#666] hover:text-[#ef4444] shadow-sm transition-colors cursor-pointer"
                   >
                     <HiOutlineTrash className="w-3.5 h-3.5" />
                   </button>
@@ -178,8 +179,9 @@ export default function Categories() {
                 )}
               </div>
             </motion.div>
-          ))
-        )}
+          ))}
+        </div>
+      )}
 
       {/* Add/Edit Modal */}
       <AnimatePresence>

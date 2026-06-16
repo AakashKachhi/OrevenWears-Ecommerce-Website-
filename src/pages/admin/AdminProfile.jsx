@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   HiOutlineUser,
@@ -12,6 +12,7 @@ import {
   HiOutlinePencilSquare,
 } from 'react-icons/hi2';
 import toast from 'react-hot-toast';
+import { getSiteSettings, saveSiteSettings } from '../../services/settingsService';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -23,6 +24,7 @@ const itemVariants = {
 };
 
 export default function AdminProfile() {
+  const [loading, setLoading] = useState(true);
   // Profile info
   const [profile, setProfile] = useState({
     name: 'Admin',
@@ -49,6 +51,33 @@ export default function AdminProfile() {
   });
   const [pwStrength, setPwStrength] = useState(0);
 
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const data = await getSiteSettings('admin_profile');
+        if (data && Object.keys(data).length > 0) {
+          const loaded = {
+            name: data.name || 'Admin',
+            email: data.email || 'admin@orvenwears.com',
+            role: data.role || 'Super Admin',
+            phone: data.phone || '+92 300 0000000',
+            bio: data.bio || 'Managing ORVEN WEARS admin panel.',
+          };
+          setProfile(loaded);
+          setProfileForm(loaded);
+          if (data.avatar_url) {
+            setProfilePreview(data.avatar_url);
+          }
+        }
+      } catch (err) {
+        console.error('Error loading admin profile:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadProfile();
+  }, []);
+
   // Calculate password strength
   const calcStrength = (pw) => {
     let score = 0;
@@ -71,13 +100,27 @@ export default function AdminProfile() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = (ev) => setProfilePreview(ev.target.result);
+    reader.onload = async (ev) => {
+      const base64 = ev.target.result;
+      setProfilePreview(base64);
+      try {
+        const updatedProfile = { ...profile, avatar_url: base64 };
+        const res = await saveSiteSettings('admin_profile', updatedProfile);
+        if (res.success) {
+          setProfile(updatedProfile);
+          toast.success('Profile picture updated!');
+        } else {
+          toast.error('Failed to save profile picture');
+        }
+      } catch (err) {
+        toast.error('Failed to save profile picture');
+      }
+    };
     reader.readAsDataURL(file);
-    toast.success('Profile picture updated!');
   };
 
   // Save profile
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!profileForm.name.trim()) {
       toast.error('Name cannot be empty');
       return;
@@ -86,9 +129,19 @@ export default function AdminProfile() {
       toast.error('Please enter a valid email');
       return;
     }
-    setProfile({ ...profileForm });
-    setEditingProfile(false);
-    toast.success('Profile updated successfully!');
+    try {
+      const toSave = { ...profileForm, avatar_url: profilePreview };
+      const res = await saveSiteSettings('admin_profile', toSave);
+      if (res.success) {
+        setProfile({ ...profileForm });
+        setEditingProfile(false);
+        toast.success('Profile updated successfully!');
+      } else {
+        toast.error('Failed to save profile settings');
+      }
+    } catch {
+      toast.error('An error occurred while saving profile');
+    }
   };
 
   // Change password
@@ -115,6 +168,14 @@ export default function AdminProfile() {
   };
 
   const avatarInitial = profile.name?.charAt(0).toUpperCase() || 'A';
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="w-10 h-10 border-2 border-slate-300 border-t-[#C9A96E] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <motion.div

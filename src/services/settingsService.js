@@ -127,11 +127,25 @@ export async function saveSiteSettings(key, value) {
     try {
       const { error } = await supabase
         .from('site_settings')
-        .upsert({ key, value, updated_at: new Date().toISOString() })
+        .upsert(
+          { key, value, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        )
 
-      if (!error) return { success: true }
+      if (error) {
+        console.error(`Error saving site settings for key ${key} to Supabase:`, error)
+        return { success: false, error: error.message }
+      }
+      
+      // Also sync to local storage for quick access
+      try {
+        localStorage.setItem(getSettingKey(key), JSON.stringify(value))
+      } catch {}
+
+      return { success: true }
     } catch (err) {
       console.error('Error saving settings to Supabase:', err)
+      return { success: false, error: err.message }
     }
   }
 
@@ -203,9 +217,24 @@ export async function savePaymentMethod(methodKey, updatedData) {
         })
         .eq('method_key', methodKey)
 
-      if (!error) return { success: true }
+      if (error) {
+        console.error(`Error updating payment method ${methodKey} in Supabase:`, error)
+        return { success: false, error: error.message }
+      }
+
+      // Also sync to local storage
+      try {
+        const methods = await getPaymentMethods()
+        const updatedMethods = methods.map((m) =>
+          m.method_key === methodKey ? { ...m, ...updatedData } : m
+        )
+        localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(updatedMethods))
+      } catch {}
+
+      return { success: true }
     } catch (err) {
       console.error('Error saving payment method to Supabase:', err)
+      return { success: false, error: err.message }
     }
   }
 
@@ -221,3 +250,4 @@ export async function savePaymentMethod(methodKey, updatedData) {
     return { success: false, error: err.message }
   }
 }
+

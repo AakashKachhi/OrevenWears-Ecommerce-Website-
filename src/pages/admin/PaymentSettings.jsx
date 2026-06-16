@@ -88,7 +88,7 @@ export default function PaymentSettings() {
       </div>
 
       {/* Grid of gateways */}
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {methods.map((method) => {
           const Icon = methodIcons[method.method_key] || HiOutlineCreditCard;
           const isSaving = savingMethod === method.method_key;
