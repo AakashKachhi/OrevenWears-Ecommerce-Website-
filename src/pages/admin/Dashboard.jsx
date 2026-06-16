@@ -61,7 +61,11 @@ export default function Dashboard() {
 
   // Calculate dynamic stats
   const totalRevenue = orders.filter(o => o.status !== 'cancelled').reduce((acc, o) => acc + o.total, 0);
-  const totalCustomers = new Set(orders.map(o => o.customer?.email)).size;
+  const totalCustomers = new Set(
+    orders
+      .map(o => o.customer?.email || o.customer?.phone)
+      .filter(Boolean)
+  ).size;
 
   const stats = [
     {
@@ -102,16 +106,27 @@ export default function Dashboard() {
     },
   ];
 
-  // Revenue chart (fake weekly data for visual, scaled to totalRevenue roughly)
-  const revenueData = [
-    { day: 'Mon', value: totalRevenue * 0.1 },
-    { day: 'Tue', value: totalRevenue * 0.15 },
-    { day: 'Wed', value: totalRevenue * 0.08 },
-    { day: 'Thu', value: totalRevenue * 0.2 },
-    { day: 'Fri', value: totalRevenue * 0.12 },
-    { day: 'Sat', value: totalRevenue * 0.25 },
-    { day: 'Sun', value: totalRevenue * 0.1 },
-  ].map(d => ({ ...d, value: totalRevenue === 0 ? 0 : d.value }));
+  // Revenue chart (real dynamic daily revenue for the last 7 days)
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i)); // 6 days ago, 5 days ago, ..., today
+    return d;
+  });
+
+  const revenueData = last7Days.map(date => {
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }); // "Mon", "Tue", etc.
+    const dayOrders = orders.filter(o => {
+      if (o.status === 'cancelled') return false;
+      const orderDate = new Date(o.createdAt);
+      return (
+        orderDate.getFullYear() === date.getFullYear() &&
+        orderDate.getMonth() === date.getMonth() &&
+        orderDate.getDate() === date.getDate()
+      );
+    });
+    const revenue = dayOrders.reduce((acc, o) => acc + o.total, 0);
+    return { day: dayName, value: revenue };
+  });
 
   const maxRevenue = Math.max(...revenueData.map((d) => d.value), 1);
 
@@ -138,11 +153,28 @@ export default function Dashboard() {
     date: new Date(o.createdAt).toLocaleDateString(),
   }));
 
-  const topProducts = products.slice(0, 5).map(p => ({
-    name: p.name,
-    sales: Math.floor(Math.random() * 50), // Fake sales metric since we don't track item counts
-    image: p.images?.[0] || '/images/placeholder.png',
-  }));
+  // Calculate real top products from orders
+  const productSales = {};
+  orders.forEach(order => {
+    if (order.status === 'cancelled') return;
+    if (Array.isArray(order.items)) {
+      order.items.forEach(item => {
+        const key = item.productId || item.name;
+        if (key) {
+          productSales[key] = (productSales[key] || 0) + (item.quantity || 1);
+        }
+      });
+    }
+  });
+
+  const topProducts = [...products]
+    .map(p => ({
+      name: p.name,
+      sales: productSales[p.id] || productSales[p.name] || 0,
+      image: p.images?.[0] || '/images/placeholder.png',
+    }))
+    .sort((a, b) => b.sales - a.sales)
+    .slice(0, 5);
 
   return (
     <motion.div
