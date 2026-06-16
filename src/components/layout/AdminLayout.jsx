@@ -67,6 +67,7 @@ export default function AdminLayout() {
   const [notifications, setNotifications] = useState([]);
   const notifRef = useRef(null);
   const userRef = useRef(null);
+  const mainRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -80,11 +81,14 @@ export default function AdminLayout() {
     }
   }, [navigate]);
 
-  // Close sidebar on route change (mobile)
+  // Close sidebar on route change (mobile) and reset scroll
   useEffect(() => {
     setSidebarOpen(false);
     setUserDropdown(false);
     setNotifOpen(false);
+    if (mainRef.current) {
+      mainRef.current.scrollTo(0, 0);
+    }
   }, [location.pathname]);
 
   // Fetch real notifications
@@ -471,7 +475,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main ref={mainRef} className="flex-1 overflow-y-auto p-4 lg:p-6">
           <Outlet />
         </main>
       </div>
